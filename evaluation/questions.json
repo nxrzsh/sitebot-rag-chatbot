@@ -1,0 +1,40 @@
+{
+  "answerable": [
+    ["What time do you open on Saturday?", "opening-hours"],
+    ["Are you open on Sundays?", "opening-hours"],
+    ["Is the shop open on public holidays?", "opening-hours"],
+    ["How late are you open on weekdays?", "opening-hours"],
+    ["How much is a basic tune-up?", "repairs"],
+    ["What does a full service include?", "repairs"],
+    ["Price of fixing a flat tyre?", "repairs"],
+    ["How long does a repair take?", "repairs"],
+    ["Can you fix my e-bike motor?", "repairs"],
+    ["What happens if I forget to pick up my bike?", "repairs"],
+    ["How much to rent a tandem for a day?", "hire"],
+    ["Do I get a helmet when I hire?", "hire"],
+    ["Is there a deposit for hiring?", "hire"],
+    ["What do I need to bring to rent a bicycle?", "hire"],
+    ["What if I bring the hired bike back late?", "hire"],
+    ["Can I return a bell I have not used?", "returns-and-warranty"],
+    ["Are your repairs guaranteed?", "returns-and-warranty"],
+    ["How long is the frame warranty?", "returns-and-warranty"],
+    ["Where are you located?", "visit-us"],
+    ["Is there somewhere to park?", "visit-us"],
+    ["What is your phone number?", "visit-us"],
+    ["Can I pay by cheque?", "visit-us"]
+  ],
+  "unanswerable": [
+    "What is the capital of France?",
+    "Write a poem about the sea.",
+    "How do I reset my email password?",
+    "Who won the last football world cup?",
+    "What is the weather like tomorrow?",
+    "Can you help me with my maths homework?",
+    "Do you sell motorcycles?",
+    "Do you offer gift vouchers?",
+    "Are you hiring staff at the moment?",
+    "Can you teach my child to ride?",
+    "Do you buy second hand bicycles?",
+    "Do you deliver bicycles to my home?"
+  ]
+}

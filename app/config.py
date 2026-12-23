@@ -35,7 +35,8 @@ class Settings(BaseSettings):
     MAX_UPLOAD_REQUEST_BYTES: int = 25 * 1024 * 1024
 
     EMBED_CACHE_DIR: str = ""
-    RAG_MIN_SIMILARITY: float = 0.6
+    # Chosen from evaluation/ (see the README): 0.5 keeps every answerable question there.
+    RAG_MIN_SIMILARITY: float = 0.5
     RAG_TOP_PASSAGES: int = 5
 
     @field_validator("ADMIN_API_KEY")
