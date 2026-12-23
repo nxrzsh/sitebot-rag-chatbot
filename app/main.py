@@ -1,20 +1,32 @@
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.admin_auth import AdminAuth
 from app.config import settings
+from app.crypto import SecretsKeyError, decrypt
+from app.db import SessionLocal
 from app.middleware import BodySizeLimit, SecurityHeaders
+from app.models import AISettings
 from app.rag.ingest import ingest_unfinished
-from app.routers import documents
+from app.routers import ai_settings, documents
 
 SMALL_BODY_BYTES = 32 * 1024
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # A stored key that cannot be decrypted would fail on the first visitor. Refuse to start instead.
+    async with SessionLocal() as session:
+        row = await session.get(AISettings, 1)
+    if row is not None:
+        try:
+            decrypt(row.api_key_encrypted)
+        except SecretsKeyError as exc:
+            raise RuntimeError(f"A provider key is stored but cannot be read. {exc}") from exc
     # Documents a restart interrupted are read again in the background.
     task = asyncio.create_task(ingest_unfinished())
     yield
@@ -43,6 +55,11 @@ def create_app() -> FastAPI:
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    @app.exception_handler(SecretsKeyError)
+    async def secrets_key_error(request: Request, exc: SecretsKeyError) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+    app.include_router(ai_settings.router)
     app.include_router(documents.router)
     return app
 

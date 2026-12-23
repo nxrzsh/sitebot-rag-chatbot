@@ -10,6 +10,7 @@ from sqlalchemy import (
     Index,
     Integer,
     LargeBinary,
+    SmallInteger,
     Text,
     UniqueConstraint,
     func,
@@ -68,3 +69,15 @@ class Chunk(Base):
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
     embedding_model: Mapped[str] = mapped_column(Text)
     tsv = mapped_column(TSVECTOR, Computed("to_tsvector('english', text)", persisted=True))
+
+
+class AISettings(Base):
+    """Exactly one row (id = 1): the model provider the admin chose."""
+
+    __tablename__ = "ai_settings"
+    __table_args__ = (CheckConstraint("id = 1", name="ai_settings_single_row"),)
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
+    provider: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    api_key_encrypted: Mapped[bytes] = mapped_column(LargeBinary)
