@@ -55,11 +55,17 @@ async def session(migrated_db):
             await conn.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
 
 
-@pytest_asyncio.fixture
-async def client(session):
+@pytest.fixture
+def app(session):
+    """A fresh application per test, so limits and overrides never carry over."""
     from app.main import create_app
 
-    transport = httpx.ASGITransport(app=create_app())
+    return create_app()
+
+
+@pytest_asyncio.fixture
+async def client(app):
+    transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
 

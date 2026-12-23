@@ -9,10 +9,11 @@ from app.admin_auth import AdminAuth
 from app.config import settings
 from app.crypto import SecretsKeyError, decrypt
 from app.db import SessionLocal
+from app.limits import ChatLimits
 from app.middleware import BodySizeLimit, SecurityHeaders
 from app.models import AISettings
 from app.rag.ingest import ingest_unfinished
-from app.routers import ai_settings, documents
+from app.routers import ai_settings, chat, documents, unanswered
 
 SMALL_BODY_BYTES = 32 * 1024
 
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="SiteBot", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json", lifespan=lifespan
     )
+    app.state.limits = ChatLimits(settings.CHAT_MAX_PER_MINUTE, settings.CHAT_MAX_PER_DAY)
 
     app.add_middleware(BodySizeLimit, max_bytes=SMALL_BODY_BYTES, upload_max_bytes=settings.MAX_UPLOAD_REQUEST_BYTES)
     app.add_middleware(AdminAuth, admin_key=settings.ADMIN_API_KEY, trusted_proxies=settings.TRUSTED_PROXY_COUNT)
@@ -57,10 +59,15 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(SecretsKeyError)
     async def secrets_key_error(request: Request, exc: SecretsKeyError) -> JSONResponse:
-        return JSONResponse(status_code=503, content={"detail": str(exc)})
+        # Only the admin is told what is wrong with the server's configuration.
+        admin = request.url.path.startswith("/api/admin")
+        detail = str(exc) if admin else "The assistant has not been set up correctly."
+        return JSONResponse(status_code=503, content={"detail": detail})
 
     app.include_router(ai_settings.router)
     app.include_router(documents.router)
+    app.include_router(unanswered.router)
+    app.include_router(chat.router)
     return app
 
 

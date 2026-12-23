@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -81,3 +83,27 @@ class AISettings(Base):
     provider: Mapped[str] = mapped_column(Text)
     model: Mapped[str] = mapped_column(Text)
     api_key_encrypted: Mapped[bytes] = mapped_column(LargeBinary)
+
+
+class UnansweredQuestion(Base):
+    """A question the files could not answer, so the admin knows what to add.
+
+    Deliberately anonymous: no visitor, no address, no time of day. The same question on the same
+    day is one row with a count. Free text can still hold personal details a visitor typed.
+    """
+
+    __tablename__ = "unanswered_questions"
+    __table_args__ = (
+        CheckConstraint("char_length(question) BETWEEN 1 AND 1000", name="unanswered_question_length"),
+        Index(
+            "unanswered_same_question_key",
+            "asked_on",
+            text("md5(lower(btrim(regexp_replace(question, '\\s+', ' ', 'g'))))"),
+            unique=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    asked_on: Mapped[date] = mapped_column(Date)
+    question: Mapped[str] = mapped_column(Text)
+    times_asked: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
