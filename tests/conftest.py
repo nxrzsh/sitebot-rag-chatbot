@@ -62,3 +62,13 @@ async def client(session):
     transport = httpx.ASGITransport(app=create_app())
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _model_free_embeddings():
+    """Every test uses the hashing stand-in, so no model is downloaded or loaded."""
+    from app.rag.embedder import HashingEmbedder, set_embedder
+
+    set_embedder(HashingEmbedder())
+    yield
+    set_embedder(None)
